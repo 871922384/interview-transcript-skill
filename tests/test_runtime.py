@@ -1,5 +1,6 @@
 from interview_transcript.backends.aliyun_tingwu import AliyunTingwuBackend
 from interview_transcript.backends.remote_command import RemoteCommandBackend
+from interview_transcript.backends.tencent_asr import TencentAsrBackend
 from interview_transcript.runtime import build_remote_backend_from_env
 
 
@@ -41,3 +42,26 @@ def test_build_remote_backend_from_env_supports_aliyun_tingwu() -> None:
     assert backend.settings.signed_url_ttl_seconds == 7200
     assert backend.settings.poll_interval_seconds == 3
     assert backend.settings.poll_timeout_seconds == 600
+
+
+def test_build_remote_backend_from_env_prefers_tencent_asr() -> None:
+    backend = build_remote_backend_from_env(
+        {
+            "TENCENTCLOUD_SECRET_ID": "sid-123",
+            "TENCENTCLOUD_SECRET_KEY": "skey-456",
+            "INTERVIEW_TRANSCRIPT_REMOTE_FILE_URL": "https://files.example.com/interview.m4a",
+            "TENCENT_ASR_REGION": "ap-beijing",
+            "TENCENT_ASR_ENGINE_MODEL_TYPE": "16k_zh",
+            "TENCENT_ASR_POLL_INTERVAL_SECONDS": "2",
+            "TENCENT_ASR_POLL_TIMEOUT_SECONDS": "500",
+        }
+    )
+
+    assert isinstance(backend, TencentAsrBackend)
+    assert backend.settings.secret_id == "sid-123"
+    assert backend.settings.secret_key == "skey-456"
+    assert backend.settings.file_url == "https://files.example.com/interview.m4a"
+    assert backend.settings.region == "ap-beijing"
+    assert backend.settings.engine_model_type == "16k_zh"
+    assert backend.settings.poll_interval_seconds == 2
+    assert backend.settings.poll_timeout_seconds == 500

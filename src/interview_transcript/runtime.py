@@ -7,6 +7,10 @@ from interview_transcript.backends.aliyun_tingwu import (
     AliyunTingwuSettings,
 )
 from interview_transcript.backends.remote_command import RemoteCommandBackend
+from interview_transcript.backends.tencent_asr import (
+    TencentAsrBackend,
+    TencentAsrSettings,
+)
 
 
 def _get_int(environ: Mapping[str, str], key: str, default: int) -> int:
@@ -20,6 +24,32 @@ def build_remote_backend_from_env(environ: Mapping[str, str]):
     remote_command = environ.get("INTERVIEW_TRANSCRIPT_REMOTE_CMD")
     if remote_command:
         return RemoteCommandBackend(command=remote_command.split())
+
+    secret_id = environ.get("TENCENTCLOUD_SECRET_ID")
+    secret_key = environ.get("TENCENTCLOUD_SECRET_KEY")
+    remote_file_url = environ.get("INTERVIEW_TRANSCRIPT_REMOTE_FILE_URL")
+    if secret_id and secret_key and remote_file_url:
+        settings = TencentAsrSettings(
+            secret_id=secret_id,
+            secret_key=secret_key,
+            file_url=remote_file_url,
+            region=environ.get("TENCENT_ASR_REGION", "ap-beijing"),
+            engine_model_type=environ.get(
+                "TENCENT_ASR_ENGINE_MODEL_TYPE",
+                "16k_zh",
+            ),
+            poll_interval_seconds=_get_int(
+                environ,
+                "TENCENT_ASR_POLL_INTERVAL_SECONDS",
+                10,
+            ),
+            poll_timeout_seconds=_get_int(
+                environ,
+                "TENCENT_ASR_POLL_TIMEOUT_SECONDS",
+                1800,
+            ),
+        )
+        return TencentAsrBackend.from_settings(settings)
 
     app_key = environ.get("ALIYUN_TINGWU_APP_KEY")
     bucket_name = environ.get("ALIYUN_OSS_BUCKET")

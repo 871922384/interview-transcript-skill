@@ -11,6 +11,8 @@ dependencies = [
   "requests>=2.31.0",
   "oss2>=2.19.1",
   "alibabacloud_tingwu20230930>=2.0.25",
+  "tencentcloud-sdk-python-common>=3.1.84",
+  "tencentcloud-sdk-python-asr>=3.1.68",
 ]
 
 [project.optional-dependencies]

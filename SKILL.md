@@ -35,6 +35,19 @@ Optional Aliyun environment variables:
 - `ALIYUN_TINGWU_POLL_INTERVAL_SECONDS`
 - `ALIYUN_TINGWU_POLL_TIMEOUT_SECONDS`
 
+The skill prefers Tencent Cloud ASR over Aliyun Tingwu when these environment variables are present:
+
+- `TENCENTCLOUD_SECRET_ID`
+- `TENCENTCLOUD_SECRET_KEY`
+- `INTERVIEW_TRANSCRIPT_REMOTE_FILE_URL`
+
+Optional Tencent environment variables:
+
+- `TENCENT_ASR_REGION`
+- `TENCENT_ASR_ENGINE_MODEL_TYPE`
+- `TENCENT_ASR_POLL_INTERVAL_SECONDS`
+- `TENCENT_ASR_POLL_TIMEOUT_SECONDS`
+
 ## Invocation Contract
 
 Translate the natural-language request into one script call:
@@ -48,6 +61,12 @@ PYTHONPATH=src python3 scripts/run_transcribe.py \
 If the user explicitly prioritizes quality over local execution, add `--prefer-remote`.
 
 If the user explicitly refuses any remote fallback, add `--local-only`.
+
+If the user already has a public audio URL for the remote backend, add:
+
+```bash
+  --remote-file-url "https://files.example.com/interview.m4a"
+```
 
 ## Verification
 
