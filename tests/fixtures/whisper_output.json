@@ -1,0 +1,14 @@
+{
+  "transcription": [
+    {
+      "offsets": { "from": 0, "to": 4000 },
+      "text": "你好，今天主要想聊一下你最近使用这个产品的体验。",
+      "speaker_turn_next": true
+    },
+    {
+      "offsets": { "from": 4000, "to": 7000 },
+      "text": "我觉得最麻烦的是第一次上手的时候不知道入口在哪。",
+      "speaker_turn_next": false
+    }
+  ]
+}
