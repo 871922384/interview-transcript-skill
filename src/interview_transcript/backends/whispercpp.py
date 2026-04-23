@@ -19,6 +19,58 @@ class WhisperCppBackend:
         self.whisper_cli = whisper_cli
         self.ffmpeg = ffmpeg
 
+    def _build_whisper_command(
+        self,
+        wav_path: Path,
+        output_stem: Path,
+        *,
+        no_gpu: bool,
+    ) -> list[str]:
+        command = [
+            self.whisper_cli,
+            "-m",
+            self.model_path,
+            "-f",
+            str(wav_path),
+            "-l",
+            "zh",
+            "-oj",
+            "-of",
+            str(output_stem),
+        ]
+        if no_gpu:
+            command.append("-ng")
+        return command
+
+    def _run_whisper(self, wav_path: Path, output_stem: Path) -> None:
+        command = self._build_whisper_command(
+            wav_path,
+            output_stem,
+            no_gpu=False,
+        )
+        try:
+            subprocess.run(
+                command,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        except subprocess.CalledProcessError as error:
+            stderr = error.stderr or ""
+            if "failed to allocate buffer" not in stderr:
+                raise
+
+            subprocess.run(
+                self._build_whisper_command(
+                    wav_path,
+                    output_stem,
+                    no_gpu=True,
+                ),
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
     def transcribe(self, source: Path) -> TranscriptDocument:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
@@ -42,23 +94,7 @@ class WhisperCppBackend:
                 text=True,
             )
 
-            subprocess.run(
-                [
-                    self.whisper_cli,
-                    "-m",
-                    self.model_path,
-                    "-f",
-                    str(wav_path),
-                    "-l",
-                    "zh",
-                    "-ojf",
-                    "-of",
-                    str(output_stem),
-                ],
-                check=True,
-                capture_output=True,
-                text=True,
-            )
+            self._run_whisper(wav_path, output_stem)
 
             payload = json.loads(
                 output_stem.with_suffix(".json").read_text(encoding="utf-8")

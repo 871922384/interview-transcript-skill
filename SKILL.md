@@ -32,3 +32,13 @@ PYTHONPATH=src python3 scripts/run_transcribe.py \
 If the user explicitly prioritizes quality over local execution, add `--prefer-remote`.
 
 If the user explicitly refuses any remote fallback, add `--local-only`.
+
+## Verification
+
+Before claiming success, run:
+
+```bash
+PYTHONPATH=src python3 -m pytest -q
+```
+
+Report missing local binaries such as `whisper-cli` or `ffmpeg` explicitly instead of assuming they exist.
