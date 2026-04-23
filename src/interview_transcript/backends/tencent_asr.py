@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 from dataclasses import dataclass
 from pathlib import Path
 import time
@@ -12,10 +13,17 @@ from interview_transcript.schema import Segment, TranscriptDocument
 
 
 @dataclass
-class TencentAsrSettings:
+class TencentSecret:
     secret_id: str
     secret_key: str
+
+
+@dataclass
+class TencentAsrSettings:
     file_url: str
+    secret_id: str | None = None
+    secret_key: str | None = None
+    secret_csv_path: str | None = None
     region: str = "ap-beijing"
     engine_model_type: str = "16k_zh"
     speaker_diarization: bool = True
@@ -24,9 +32,24 @@ class TencentAsrSettings:
     filter_modal: int = 0
     filter_punc: int = 0
     convert_num_mode: int = 1
-    word_info: int = 0
     poll_interval_seconds: int = 10
     poll_timeout_seconds: int = 1800
+
+
+def load_tencent_secret_from_csv(path: Path) -> TencentSecret:
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        row = next(reader, None)
+
+    if row is None:
+        raise ValueError(f"Tencent secret CSV is empty: {path}")
+
+    secret_id = (row.get("SecretId") or "").strip()
+    secret_key = (row.get("SecretKey") or "").strip()
+    if not secret_id or not secret_key:
+        raise ValueError(f"Tencent secret CSV is missing required columns: {path}")
+
+    return TencentSecret(secret_id=secret_id, secret_key=secret_key)
 
 
 def normalize_tencent_asr_result(
@@ -41,11 +64,11 @@ def normalize_tencent_asr_result(
     segments: list[Segment] = []
 
     for item in details:
-        text = str(item.get("FinalSentence", "")).strip()
+        text = str(_read_field(item, "FinalSentence", "")).strip()
         if not text:
             continue
 
-        speaker_id = str(item.get("SpeakerId", "")).strip() or "0"
+        speaker_id = str(_read_field(item, "SpeakerId", "")).strip() or "0"
         if speaker_id not in speaker_map:
             speaker_map[speaker_id] = "Speaker A" if next_speaker == 0 else "Speaker B"
             next_speaker += 1
@@ -53,8 +76,8 @@ def normalize_tencent_asr_result(
         segments.append(
             Segment(
                 speaker=speaker_map[speaker_id],
-                start_ms=int(item.get("StartMs", 0)),
-                end_ms=int(item.get("EndMs", 0)),
+                start_ms=int(_read_field(item, "StartMs", 0)),
+                end_ms=int(_read_field(item, "EndMs", 0)),
                 text=text,
             )
         )
@@ -73,6 +96,12 @@ def normalize_tencent_asr_result(
     )
 
 
+def _read_field(item: Any, name: str, default: Any) -> Any:
+    if isinstance(item, dict):
+        return item.get(name, default)
+    return getattr(item, name, default)
+
+
 class TencentAsrBackend:
     def __init__(
         self,
@@ -89,8 +118,19 @@ class TencentAsrBackend:
     def from_settings(cls, settings: TencentAsrSettings) -> "TencentAsrBackend":
         return cls(settings=settings)
 
+    def _load_secret(self) -> TencentSecret:
+        if self.settings.secret_id and self.settings.secret_key:
+            return TencentSecret(
+                secret_id=self.settings.secret_id,
+                secret_key=self.settings.secret_key,
+            )
+        if self.settings.secret_csv_path:
+            return load_tencent_secret_from_csv(Path(self.settings.secret_csv_path))
+        raise ValueError("Tencent ASR backend requires secret values or a CSV path")
+
     def _default_client_factory(self, settings: TencentAsrSettings) -> asr_client.AsrClient:
-        creds = credential.Credential(settings.secret_id, settings.secret_key)
+        secret = self._load_secret()
+        creds = credential.Credential(secret.secret_id, secret.secret_key)
         return asr_client.AsrClient(creds, settings.region)
 
     def _create_request(self) -> models.CreateRecTaskRequest:
@@ -104,7 +144,6 @@ class TencentAsrBackend:
         request.FilterModal = self.settings.filter_modal
         request.FilterPunc = self.settings.filter_punc
         request.ConvertNumMode = self.settings.convert_num_mode
-        request.WordInfo = self.settings.word_info
         request.SpeakerDiarization = 1 if self.settings.speaker_diarization else 0
         request.SpeakerNumber = self.settings.speaker_number
         return request

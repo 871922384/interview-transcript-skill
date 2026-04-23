@@ -65,3 +65,15 @@ def test_build_remote_backend_from_env_prefers_tencent_asr() -> None:
     assert backend.settings.engine_model_type == "16k_zh"
     assert backend.settings.poll_interval_seconds == 2
     assert backend.settings.poll_timeout_seconds == 500
+
+
+def test_build_remote_backend_from_env_supports_tencent_csv() -> None:
+    backend = build_remote_backend_from_env(
+        {
+            "TENCENTCLOUD_SECRET_CSV": "/tmp/tencent.csv",
+            "INTERVIEW_TRANSCRIPT_REMOTE_FILE_URL": "https://files.example.com/interview.m4a",
+        }
+    )
+
+    assert isinstance(backend, TencentAsrBackend)
+    assert backend.settings.secret_csv_path == "/tmp/tencent.csv"

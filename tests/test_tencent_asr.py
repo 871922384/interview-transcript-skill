@@ -1,8 +1,19 @@
 from interview_transcript.backends.tencent_asr import (
     TencentAsrBackend,
     TencentAsrSettings,
+    load_tencent_secret_from_csv,
     normalize_tencent_asr_result,
 )
+
+
+def test_load_tencent_secret_from_csv(tmp_path) -> None:
+    csv_path = tmp_path / "keys.csv"
+    csv_path.write_text("\ufeffSecretId,SecretKey\nsid-123,skey-456\n", encoding="utf-8")
+
+    secret = load_tencent_secret_from_csv(csv_path)
+
+    assert secret.secret_id == "sid-123"
+    assert secret.secret_key == "skey-456"
 
 
 def test_normalize_tencent_asr_result_maps_speakers() -> None:
@@ -36,6 +47,31 @@ def test_normalize_tencent_asr_result_maps_speakers() -> None:
     assert [segment.speaker for segment in document.segments] == ["Speaker A", "Speaker B"]
     assert document.segments[0].text == "你好，今天开始访谈。"
     assert document.segments[1].start_ms == 2400
+
+
+def test_normalize_tencent_asr_result_accepts_sdk_objects() -> None:
+    class SentenceDetail:
+        FinalSentence = "你好，今天开始访谈。"
+        StartMs = 20
+        EndMs = 2380
+        SpeakerId = 0
+
+    payload = {
+        "TaskId": 1001,
+        "Status": 2,
+        "StatusStr": "success",
+        "ResultDetail": [SentenceDetail()],
+    }
+
+    document = normalize_tencent_asr_result(
+        payload,
+        source_file="/tmp/interview.m4a",
+        engine="tencent-asr",
+    )
+
+    assert document.segments[0].text == "你好，今天开始访谈。"
+    assert document.segments[0].start_ms == 20
+    assert document.segments[0].speaker == "Speaker A"
 
 
 def test_tencent_asr_backend_submits_url_task_and_polls() -> None:
@@ -116,5 +152,8 @@ def test_tencent_asr_backend_submits_url_task_and_polls() -> None:
     assert fake_client.create_request.ResTextFormat == 2
     assert fake_client.create_request.SpeakerDiarization == 1
     assert fake_client.create_request.SpeakerNumber == 2
+    serialized = fake_client.create_request.to_json_string()
+    assert "WordInfo" not in serialized
+    assert "OrdInfo" not in serialized
     assert fake_client.describe_calls == 2
     assert [segment.speaker for segment in document.segments] == ["Speaker A", "Speaker B"]
