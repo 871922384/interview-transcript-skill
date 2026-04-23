@@ -19,6 +19,22 @@ description: Use when the user wants a single interview audio file, or a directo
 4. If the transcript is ambiguous and `INTERVIEW_TRANSCRIPT_REMOTE_CMD` is configured, retry through the remote command backend.
 5. Write `.transcript.json` and `.transcript.md` outputs.
 
+The skill can also use Aliyun Tingwu as the remote backend when these environment variables are present:
+
+- `ALIYUN_TINGWU_APP_KEY`
+- `ALIYUN_OSS_BUCKET`
+- `ALIYUN_OSS_ENDPOINT`
+- either `ALIBABA_CLOUD_ACCESS_KEY_ID` + `ALIBABA_CLOUD_ACCESS_KEY_SECRET`, or `ALIYUN_ACCESS_KEY_CSV`
+
+Optional Aliyun environment variables:
+
+- `ALIYUN_TINGWU_ENDPOINT`
+- `ALIYUN_TINGWU_SOURCE_LANGUAGE`
+- `ALIYUN_TINGWU_UPLOAD_PREFIX`
+- `ALIYUN_TINGWU_SIGNED_URL_TTL_SECONDS`
+- `ALIYUN_TINGWU_POLL_INTERVAL_SECONDS`
+- `ALIYUN_TINGWU_POLL_TIMEOUT_SECONDS`
+
 ## Invocation Contract
 
 Translate the natural-language request into one script call:

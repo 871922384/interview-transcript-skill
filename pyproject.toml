@@ -7,7 +7,11 @@ name = "interview-transcript-skill"
 version = "0.1.0"
 description = "Natural-language-triggered interview transcript skill"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+  "requests>=2.31.0",
+  "oss2>=2.19.1",
+  "alibabacloud_tingwu20230930>=2.0.25",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]

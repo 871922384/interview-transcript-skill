@@ -4,9 +4,9 @@ import argparse
 import os
 from pathlib import Path
 
-from interview_transcript.backends.remote_command import RemoteCommandBackend
 from interview_transcript.backends.whispercpp import WhisperCppBackend
 from interview_transcript.orchestrator import OrchestratorOptions, run_orchestrator
+from interview_transcript.runtime import build_remote_backend_from_env
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,13 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args()
     local_backend = WhisperCppBackend(model_path=args.model)
-
-    remote_command = os.environ.get("INTERVIEW_TRANSCRIPT_REMOTE_CMD")
-    remote_backend = (
-        RemoteCommandBackend(command=remote_command.split())
-        if remote_command
-        else None
-    )
+    remote_backend = build_remote_backend_from_env(os.environ)
 
     run_orchestrator(
         options=OrchestratorOptions(
