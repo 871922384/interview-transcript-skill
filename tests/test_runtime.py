@@ -77,3 +77,15 @@ def test_build_remote_backend_from_env_supports_tencent_csv() -> None:
 
     assert isinstance(backend, TencentAsrBackend)
     assert backend.settings.secret_csv_path == "/tmp/tencent.csv"
+
+
+def test_build_remote_backend_from_env_supports_tencent_csv_without_url() -> None:
+    backend = build_remote_backend_from_env(
+        {
+            "TENCENTCLOUD_SECRET_CSV": "/tmp/tencent.csv",
+        }
+    )
+
+    assert isinstance(backend, TencentAsrBackend)
+    assert backend.settings.secret_csv_path == "/tmp/tencent.csv"
+    assert backend.settings.file_url == ""

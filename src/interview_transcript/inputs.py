@@ -26,8 +26,15 @@ def resolve_audio_inputs(path: Path) -> list[Path]:
     return resolved
 
 
-def resolve_output_paths(source: Path, batch_mode: bool) -> tuple[Path, Path]:
-    if batch_mode:
+def resolve_output_paths(
+    source: Path,
+    batch_mode: bool,
+    output_dir: Path | None = None,
+) -> tuple[Path, Path]:
+    if output_dir is not None:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        stem = output_dir / source.stem
+    elif batch_mode:
         output_dir = source.parent / "transcripts"
         output_dir.mkdir(exist_ok=True)
         stem = output_dir / source.stem

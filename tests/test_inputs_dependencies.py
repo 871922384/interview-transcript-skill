@@ -33,6 +33,22 @@ def test_resolve_output_paths_for_single_file(tmp_path: Path) -> None:
     assert md_path.name == "sample.transcript.md"
 
 
+def test_resolve_output_paths_with_explicit_output_dir(tmp_path: Path) -> None:
+    source = tmp_path / "sample.m4a"
+    source.write_text("x", encoding="utf-8")
+    output_dir = tmp_path / "transcripts"
+
+    json_path, md_path = resolve_output_paths(
+        source,
+        batch_mode=False,
+        output_dir=output_dir,
+    )
+
+    assert json_path == output_dir / "sample.transcript.json"
+    assert md_path == output_dir / "sample.transcript.md"
+    assert output_dir.exists()
+
+
 def test_probe_dependencies_reads_binary_presence(monkeypatch) -> None:
     monkeypatch.setattr(
         "interview_transcript.dependencies.shutil.which",

@@ -28,8 +28,8 @@ def build_remote_backend_from_env(environ: Mapping[str, str]):
     secret_id = environ.get("TENCENTCLOUD_SECRET_ID")
     secret_key = environ.get("TENCENTCLOUD_SECRET_KEY")
     secret_csv_path = environ.get("TENCENTCLOUD_SECRET_CSV")
-    remote_file_url = environ.get("INTERVIEW_TRANSCRIPT_REMOTE_FILE_URL")
-    if remote_file_url and ((secret_id and secret_key) or secret_csv_path):
+    remote_file_url = environ.get("INTERVIEW_TRANSCRIPT_REMOTE_FILE_URL", "")
+    if (secret_id and secret_key) or secret_csv_path:
         settings = TencentAsrSettings(
             secret_id=secret_id,
             secret_key=secret_key,
